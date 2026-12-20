@@ -616,6 +616,7 @@ nav .n:empty{display:none}
     render();
   }
   function refresh(x){
+    if (x.reload) return x.reload(true);
     if (!mcp || x.busy) return;
     x.busy = true; render();
     mcp.callTool(x.server, x.tool, x.input, { cache: { refresh: true } }).then(
@@ -661,13 +662,31 @@ nav .n:empty{display:none}
   function monthData(m, info){
     var key = "m" + m;
     if (AG[key]) return AG[key];
+    var mid = new Date(info.start); mid.setDate(mid.getDate() + 21);
     var x = AG[key] = { name: "Notion", server: "Notion", tool: EXT.cal.tool, what: "ton agenda",
-      parse: function(p){ var keep = CALS, items = parseCal(p); if (keep.length) CALS = keep; return items; },
-      input: { timeMin: info.start.toISOString(), timeMax: info.end.toISOString(), timeZone: tz },
+      parse: function(p){ return (p && p.merged) || []; },
       items: [], state: mcp ? "loading" : "none", msg: "", btn: "", at: 0, stale: false, busy: false };
-    if (mcp) mcp.callTool(x.server, x.tool, x.input, { cache: { staleTime: 300000, gcTime: 3600000 } }).then(
-      function(res){ onExt(x, { type: "data", result: res }); },
-      function(err){ onExt(x, { type: "error", error: err || {} }); });
+    /* the connector refuses more than one month per request: two requests, results merged */
+    x.reload = function(force){
+      if (!mcp || x.busy) return;
+      x.busy = true; if (force) render();
+      var half = function(from, to){
+        return mcp.callTool(x.server, x.tool, { timeMin: from.toISOString(), timeMax: to.toISOString(), timeZone: tz },
+          { cache: force ? { refresh: true } : { staleTime: 300000, gcTime: 3600000 } }).then(function(res){
+            var p = res && res.payload; if (typeof p === "string"){ try { p = JSON.parse(p); } catch(e){ p = null; } }
+            var keep = CALS, items = parseCal(p); if (keep.length) CALS = keep; return items;
+          });
+      };
+      Promise.all([half(info.start, mid), half(mid, info.end)]).then(function(parts){
+        var seen = {}, merged = [];
+        parts[0].concat(parts[1]).forEach(function(e){
+          var k = e.title + "|" + e.from + "|" + (e.to || "") + "|" + (e.startMs || "");
+          if (!seen[k]){ seen[k] = 1; merged.push(e); }
+        });
+        onExt(x, { type: "data", result: { payload: { merged: merged } } });
+      }, function(err){ onExt(x, { type: "error", error: err || {} }); });
+    };
+    x.reload(false);
     return x;
   }
   /* The folders of the Gmail inbox. "primary" is the watched one; the others are fetched when first shown. */
@@ -1901,12 +1920,22 @@ nav .n:empty{display:none}
   function backupForm(){
     var counts = T().length + " tâche" + (T().length > 1 ? "s" : "") + ", " + DB.notes.items.length + " note" + (DB.notes.items.length > 1 ? "s" : "");
     form({ title: "Sauvegarde", save: "Exporter mes données", fields: [],
-      intro: "Tes données (" + counts + ") sont enregistrées sur cet appareil uniquement. Exporte-les de temps en temps pour ne pas les perdre. Version 3 de l'appli, avec le Budget et l'Agenda.",
+      intro: "Tes données (" + counts + ") sont enregistrées sur cet appareil uniquement. Exporte-les de temps en temps pour ne pas les perdre. Version 4 de l'appli.",
       extra: [{ label: "Importer", run: function(v, c, btn){
         if (btn.dataset.file){
           try {
             var data = JSON.parse(btn.dataset.file).data;
-            KEPT.forEach(function(k){ if (Array.isArray(data[k])){ DB[k].items = data[k].slice(0, 5000).map(function(t){ return DB[k].clean(String(t.id || ("x" + Math.random().toString(36).slice(2, 10))), t || {}); }); saveLocal(k); } });
+            KEPT.forEach(function(k){
+              if (!Array.isArray(data[k])) return;
+              var byId = {}, order = [];
+              DB[k].items.forEach(function(t){ byId[t.id] = t; order.push(t.id); });
+              data[k].slice(0, 5000).forEach(function(t){
+                var id = String((t && t.id) || ("x" + Math.random().toString(36).slice(2, 10)));
+                if (!byId[id]) order.push(id);
+                byId[id] = DB[k].clean(id, t || {});
+              });
+              DB[k].items = order.map(function(id){ return byId[id]; }); saveLocal(k);
+            });
             c.close(); render(); toast("✅ Données importées.");
           } catch(e){ c.error("L'import a échoué : ce fichier n'est pas une sauvegarde valide."); }
           return;
@@ -1918,8 +1947,8 @@ nav .n:empty{display:none}
           r.onload = function(){
             try { var p = JSON.parse(String(r.result)); if (!p || p.app !== "mes-taches" || !p.data) throw 0; }
             catch(e){ return c.error("Ce fichier n'est pas une sauvegarde de Mes tâches."); }
-            btn.dataset.file = String(r.result); btn.textContent = "Confirmer : remplacer mes données";
-            c.error("L'import remplace les tâches, projets, notes, habitudes, budget et événements actuels de cet appareil.");
+            btn.dataset.file = String(r.result); btn.textContent = "Confirmer l'import";
+            c.error("L'import ajoute le contenu du fichier à ce qui est déjà sur cet appareil. Un élément déjà présent est mis à jour, rien n'est supprimé.");
           };
           r.readAsText(f);
         });
