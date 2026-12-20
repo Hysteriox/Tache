@@ -184,7 +184,7 @@ main>*{flex-shrink:0}
 /* floating add button and bottom navigation */
 .fab{position:absolute;right:20px;bottom:calc(86px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:20px;border:0;background:var(--accent);color:var(--accent-ink);box-shadow:var(--fab-shadow);display:grid;place-items:center;z-index:3}
 .fab svg{width:26px;height:26px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round}
-nav{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
+nav{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
 nav button{position:relative;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;font-size:.68rem;font-weight:600;color:var(--muted);min-width:0}
 nav button.deep{display:none}
 nav .ico{width:48px;height:30px;border-radius:99px;display:grid;place-items:center}
@@ -325,7 +325,7 @@ nav .n:empty{display:none}
       <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-8M17 13c-2 0-3-2-3-5s1-5 3-5v10"/></svg></span>
       Nutrition
     </button>
-    <button role="tab" class="off" id="tab-budget" data-view="budget" aria-selected="false">
+    <button role="tab" id="tab-budget" data-view="budget" aria-selected="false">
       <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg></span>
       Budget
     </button>
@@ -1864,9 +1864,9 @@ nav .n:empty{display:none}
     /* keyboard shortcuts on a computer: N adds, 1 to 5 switch views */
     var tag = (e.target && e.target.tagName) || "";
     if (e.ctrlKey || e.metaKey || e.altKey || S.sheet || !$("gback").hidden || /INPUT|TEXTAREA|SELECT/.test(tag)) return;
-    var views = ["today", "all", "notes"];
+    var views = ["today", "all", "notes", "budget"];
     if (e.key === "n" || e.key === "N"){ if (!$("fab").hidden){ e.preventDefault(); $("fab").click(); } }
-    else if (/^[1-3]$/.test(e.key)){ e.preventDefault(); $("tab-" + views[+e.key - 1]).click(); }
+    else if (/^[1-4]$/.test(e.key)){ e.preventDefault(); $("tab-" + views[+e.key - 1]).click(); }
   });
   $("fab").addEventListener("click", function(){
     if (S.view === "agenda") eventForm(S.agMode === "month" ? S.selDay : ""); else if (S.view === "notes") noteForm(null); else if (S.view === "nutri") mealForm(null); else if (S.view === "budget") budgetForm(null, "exp"); else openSheet(null);
@@ -1891,7 +1891,7 @@ nav .n:empty{display:none}
   }
 
   /* ---------- backup: the data lives on this device only, so it can be saved to a file and restored ---------- */
-  var KEPT = ["tasks", "projects", "notes", "habits"];
+  var KEPT = ["tasks", "projects", "notes", "habits", "budget", "settings"];
   function backupForm(){
     var counts = T().length + " tâche" + (T().length > 1 ? "s" : "") + ", " + DB.notes.items.length + " note" + (DB.notes.items.length > 1 ? "s" : "");
     form({ title: "Sauvegarde", save: "Exporter mes données", fields: [],
@@ -1913,7 +1913,7 @@ nav .n:empty{display:none}
             try { var p = JSON.parse(String(r.result)); if (!p || p.app !== "mes-taches" || !p.data) throw 0; }
             catch(e){ return c.error("Ce fichier n'est pas une sauvegarde de Mes tâches."); }
             btn.dataset.file = String(r.result); btn.textContent = "Confirmer : remplacer mes données";
-            c.error("L'import remplace les tâches, projets, notes et habitudes actuels de cet appareil.");
+            c.error("L'import remplace les tâches, projets, notes, habitudes et budget actuels de cet appareil.");
           };
           r.readAsText(f);
         });
