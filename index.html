@@ -184,7 +184,7 @@ main>*{flex-shrink:0}
 /* floating add button and bottom navigation */
 .fab{position:absolute;right:20px;bottom:calc(86px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:20px;border:0;background:var(--accent);color:var(--accent-ink);box-shadow:var(--fab-shadow);display:grid;place-items:center;z-index:3}
 .fab svg{width:26px;height:26px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round}
-nav{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
+nav{position:relative;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:8px 4px calc(10px + env(safe-area-inset-bottom))}
 nav button{position:relative;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;font-size:.68rem;font-weight:600;color:var(--muted);min-width:0}
 nav button.deep{display:none}
 nav .ico{width:48px;height:30px;border-radius:99px;display:grid;place-items:center}
@@ -309,7 +309,7 @@ nav .n:empty{display:none}
       <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg></span>
       Tâches
     </button>
-    <button role="tab" class="off" id="tab-agenda" data-view="agenda" aria-selected="false">
+    <button role="tab" id="tab-agenda" data-view="agenda" aria-selected="false">
       <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
       Agenda
     </button>
@@ -475,6 +475,9 @@ nav .n:empty{display:none}
     settings: { items: [], ref: null, key: "mes-taches-reglages", clean: function(id, d){ return {
       id: id, kcalMax: Math.max(0, Math.round(Number(d.kcalMax) || 0)), protGoal: Math.max(0, Math.round(Number(d.protGoal) || 0)),
       split: d.split === "equal" ? "equal" : "prorata" }; } },
+    events: { items: [], ref: null, key: "mes-taches-evenements", clean: function(id, d){ return {
+      id: id, title: str(d.title, 120), day: isDay(d.day) ? d.day : "", allDay: d.allDay !== false,
+      start: /^\d{2}:\d{2}$/.test(d.start) ? d.start : "", end: /^\d{2}:\d{2}$/.test(d.end) ? d.end : "" }; } },
     mails: { items: [], ref: null, key: "mes-taches-mails", clean: function(id, d){ return {
       id: id, cat: CAT_KEYS.indexOf(d.cat) >= 0 ? d.cat : "", hidden: d.hidden === true, at: Number(d.at) || 0 }; } }
   };
@@ -858,11 +861,12 @@ nav .n:empty{display:none}
   function evRow(e){
     var ended = e.allDay ? (e.to ? e.to <= plus(0) : e.from < plus(0)) : (isNaN(e.endMs) ? e.startMs : e.endMs) < Date.now();
     var li = el("li", "task ev" + (ended && S.view === "agenda" ? " past" : ""));
-    var w = el("span", "when-col", e.allDay ? "Journée" : hm(e.startMs));
+    var w = el("span", "when-col", e.allDay ? (e.tag || "Journée") : hm(e.startMs));
     if (!e.allDay && !isNaN(e.endMs)) w.appendChild(el("small", "", hm(e.endMs)));
     li.appendChild(w);
-    var o = el(e.url ? "a" : "span", "open");
-    if (e.url){ o.href = e.url; o.target = "_blank"; o.rel = "noopener"; }
+    var o = el(e.onTap ? "button" : e.url ? "a" : "span", "open");
+    if (e.onTap){ o.type = "button"; o.addEventListener("click", e.onTap); }
+    else if (e.url){ o.href = e.url; o.target = "_blank"; o.rel = "noopener"; }
     o.appendChild(el("span", "title", e.title));
     li.appendChild(o);
     return li;
@@ -948,6 +952,7 @@ nav .n:empty{display:none}
   var addTask = function(){ openSheet(null); };
   /* Status of one connector section: returns a node, or null when there is nothing to say. */
   function extStatus(x, full){
+    if (x.local) return null;
     if (x.state === "ok"){
       if (!full && !x.stale) return null;
       var p = el("p", "ext-line");
@@ -1384,6 +1389,7 @@ nav .n:empty{display:none}
   }
 
   function render(){
+    EXT.cal.items = localEvents(); EXT.cal.state = "ok"; EXT.cal.local = true;
     var today = plus(0), tomorrow = plus(1), week = plus(7);
     var startDay = new Date(); startDay.setHours(0,0,0,0);
     var all = T(), open = all.filter(function(t){ return !t.done; }), done = all.filter(function(t){ return t.done; });
@@ -1403,7 +1409,7 @@ nav .n:empty{display:none}
       if (lateN){ s.appendChild(document.createTextNode(" · ")); s.appendChild(el("span", "late", lateN + " en retard")); }
       if (evToday.length) s.appendChild(document.createTextNode(" · " + evToday.length + " à l'agenda"));
     } else if (S.view === "all") s.textContent = !S.ready ? "Chargement de tes tâches…" : open.length ? open.length + " en attente" : "Rien en attente";
-    else if (S.view === "agenda") s.textContent = S.agMode === "month" ? "Vue du mois dans Notion Calendar" : S.week === 0 ? "Tes 7 prochains jours dans Notion Calendar" : S.week < 0 ? "Événements passés dans Notion Calendar" : "Événements à venir dans Notion Calendar";
+    else if (S.view === "agenda") s.textContent = S.agMode === "month" ? "Vue du mois" : S.week === 0 ? "Tes 7 prochains jours" : S.week < 0 ? "Événements passés" : "Événements à venir";
     else if (S.view === "mails") s.textContent = "Non lus des 7 derniers jours, tous dossiers Gmail";
     else if (S.view === "nutri") s.textContent = "Tes calories et tes protéines, jour par jour";
     else if (S.view === "budget") s.textContent = "Un tableau par mois, à deux ou chacun le sien";
@@ -1466,8 +1472,8 @@ nav .n:empty{display:none}
         if (evs.length){ any = true; var dl = label(d); M.appendChild(group("📅 " + dl.charAt(0).toUpperCase() + dl.slice(1), evs, evRow)); }
       }
       if (!any) M.appendChild(S.week === 0
-        ? empty("🏝️", "Semaine libre", "Aucun événement dans ton agenda sur les 7 prochains jours.", "Créer un événement", function(){ eventForm(); })
-        : empty("🗓️", "Rien sur ces 7 jours", "Aucun événement dans ton agenda du " + short(plus(k0)) + " au " + short(plus(k0 + 6)) + "."));
+        ? empty("🏝️", "Semaine libre", "Aucun événement ni tâche datée sur les 7 prochains jours.", "Créer un événement", function(){ eventForm(); })
+        : empty("🗓️", "Rien sur ces 7 jours", "Aucun événement ni tâche datée du " + short(plus(k0)) + " au " + short(plus(k0 + 6)) + "."));
       return;
     }
     if (S.view === "mails"){
@@ -1864,9 +1870,9 @@ nav .n:empty{display:none}
     /* keyboard shortcuts on a computer: N adds, 1 to 5 switch views */
     var tag = (e.target && e.target.tagName) || "";
     if (e.ctrlKey || e.metaKey || e.altKey || S.sheet || !$("gback").hidden || /INPUT|TEXTAREA|SELECT/.test(tag)) return;
-    var views = ["today", "all", "notes", "budget"];
+    var views = ["today", "all", "agenda", "notes", "budget"];
     if (e.key === "n" || e.key === "N"){ if (!$("fab").hidden){ e.preventDefault(); $("fab").click(); } }
-    else if (/^[1-4]$/.test(e.key)){ e.preventDefault(); $("tab-" + views[+e.key - 1]).click(); }
+    else if (/^[1-5]$/.test(e.key)){ e.preventDefault(); $("tab-" + views[+e.key - 1]).click(); }
   });
   $("fab").addEventListener("click", function(){
     if (S.view === "agenda") eventForm(S.agMode === "month" ? S.selDay : ""); else if (S.view === "notes") noteForm(null); else if (S.view === "nutri") mealForm(null); else if (S.view === "budget") budgetForm(null, "exp"); else openSheet(null);
@@ -1891,11 +1897,11 @@ nav .n:empty{display:none}
   }
 
   /* ---------- backup: the data lives on this device only, so it can be saved to a file and restored ---------- */
-  var KEPT = ["tasks", "projects", "notes", "habits", "budget", "settings"];
+  var KEPT = ["tasks", "projects", "notes", "habits", "budget", "settings", "events"];
   function backupForm(){
     var counts = T().length + " tâche" + (T().length > 1 ? "s" : "") + ", " + DB.notes.items.length + " note" + (DB.notes.items.length > 1 ? "s" : "");
     form({ title: "Sauvegarde", save: "Exporter mes données", fields: [],
-      intro: "Tes données (" + counts + ") sont enregistrées sur cet appareil uniquement. Exporte-les de temps en temps pour ne pas les perdre. Version 2 de l'appli, avec le Budget.",
+      intro: "Tes données (" + counts + ") sont enregistrées sur cet appareil uniquement. Exporte-les de temps en temps pour ne pas les perdre. Version 3 de l'appli, avec le Budget et l'Agenda.",
       extra: [{ label: "Importer", run: function(v, c, btn){
         if (btn.dataset.file){
           try {
@@ -1913,7 +1919,7 @@ nav .n:empty{display:none}
             try { var p = JSON.parse(String(r.result)); if (!p || p.app !== "mes-taches" || !p.data) throw 0; }
             catch(e){ return c.error("Ce fichier n'est pas une sauvegarde de Mes tâches."); }
             btn.dataset.file = String(r.result); btn.textContent = "Confirmer : remplacer mes données";
-            c.error("L'import remplace les tâches, projets, notes, habitudes et budget actuels de cet appareil.");
+            c.error("L'import remplace les tâches, projets, notes, habitudes, budget et événements actuels de cet appareil.");
           };
           r.readAsText(f);
         });
@@ -1931,6 +1937,44 @@ nav .n:empty{display:none}
         document.body.appendChild(a); a.click(); a.remove(); c.close(); toast("Sauvegarde téléchargée.");
       } });
   }
+  function dayAfter(day){ var d = toDate(day); d.setDate(d.getDate() + 1); return iso(d); }
+  function localEvents(){
+    return DB.events.items.filter(function(e){ return e.day; }).map(function(e){
+      var tap = function(){ eventForm(e.day, e); };
+      if (e.allDay || !e.start) return { title: e.title, allDay: true, from: e.day, to: dayAfter(e.day), url: "", onTap: tap };
+      var at = function(hhmm){ var d = toDate(e.day), q = hhmm.split(":"); d.setHours(+q[0], +q[1], 0, 0); return d.getTime(); };
+      return { title: e.title, allDay: false, from: e.day, startMs: at(e.start), endMs: e.end ? at(e.end) : NaN, url: "", onTap: tap };
+    });
+  }
+  function localAgenda(){
+    var items = localEvents().concat(T().filter(function(t){ return !t.done && t.due; }).map(function(t){
+      return { title: t.title, allDay: true, tag: "Tâche", from: t.due, to: dayAfter(t.due), url: "", onTap: function(){ openSheet(t.id); } };
+    }));
+    return { local: true, state: "ok", items: items, at: Date.now(), stale: false, busy: false, msg: "", name: "", what: "ton agenda" };
+  }
+  weekData = monthData = function(){ return localAgenda(); };
+  eventForm = function(day, ev){
+    var h = new Date().getHours() + 1, two = function(x){ return String(Math.min(x, 23)).padStart(2, "0"); };
+    form({ title: ev ? "Modifier l'événement" : "Nouvel événement", save: ev ? "Enregistrer" : "Ajouter", focus: ev ? null : "summary",
+      fields: [
+        { key: "summary", label: "Titre", value: ev ? ev.title : "", placeholder: "Nom de l'événement", max: 120 },
+        { key: "date", label: "Date", type: "date", value: ev ? ev.day : (isDay(day) ? day : plus(0)) },
+        { key: "allDay", type: "picks", value: ev && !ev.allDay ? "no" : ev ? "yes" : "no", options: [ { v: "no", l: "🕒 Avec horaire" }, { v: "yes", l: "☀️ Toute la journée" } ] },
+        { key: "start", label: "Début", type: "time", value: ev && ev.start ? ev.start : two(h) + ":00" },
+        { key: "end", label: "Fin", type: "time", value: ev && ev.end ? ev.end : (h + 1 > 23 ? "23:59" : two(h + 1) + ":00") } ],
+      onChange: function(v, c){ c.show("start", v.allDay === "no"); c.show("end", v.allDay === "no"); },
+      onSave: function(v, c){
+        var title = v.summary.trim(); if (!title) return c.error("Donne un titre à l'événement.");
+        if (!isDay(v.date)) return c.error("Choisis une date.");
+        var timed = v.allDay === "no";
+        if (timed && (!/^\d{2}:\d{2}$/.test(v.start) || !/^\d{2}:\d{2}$/.test(v.end))) return c.error("Indique l'heure de début et de fin.");
+        if (timed && v.end <= v.start) return c.error("L'heure de fin doit être après le début.");
+        var data = { title: title, day: v.date, allDay: !timed, start: timed ? v.start : "", end: timed ? v.end : "" };
+        if (ev) store.update("events", ev.id, data); else store.add("events", data);
+        S.selDay = v.date; c.close();
+      },
+      onDelete: ev ? function(){ store.remove("events", ev.id); } : null });
+  };
   $("gear").addEventListener("click", backupForm);
 
   render();
