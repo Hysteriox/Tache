@@ -1895,7 +1895,7 @@ nav .n:empty{display:none}
   function backupForm(){
     var counts = T().length + " tâche" + (T().length > 1 ? "s" : "") + ", " + DB.notes.items.length + " note" + (DB.notes.items.length > 1 ? "s" : "");
     form({ title: "Sauvegarde", save: "Exporter mes données", fields: [],
-      intro: "Tes données (" + counts + ") sont enregistrées sur cet appareil uniquement. Exporte-les de temps en temps pour ne pas les perdre.",
+      intro: "Tes données (" + counts + ") sont enregistrées sur cet appareil uniquement. Exporte-les de temps en temps pour ne pas les perdre. Version 2 de l'appli, avec le Budget.",
       extra: [{ label: "Importer", run: function(v, c, btn){
         if (btn.dataset.file){
           try {
@@ -1935,7 +1935,11 @@ nav .n:empty{display:none}
 
   render();
   startLocal(); EXT.mail.state = EXT.cal.state = "none"; render();
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function(){});
+  if ("serviceWorker" in navigator && location.protocol === "https:"){
+    var hadWorker = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function(){ if (hadWorker && !reloaded){ reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register("sw.js").then(function(r){ if (r && r.update) r.update(); }).catch(function(){});
+  }
 })();
 </script>
 </body>
