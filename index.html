@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Tâches">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0b0b0d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -17,16 +17,16 @@
 <style>
 /* Layout: phone app shell. Large view title on top, one scrolling column of cards,
    bottom navigation with five destinations, one floating button whose action follows the view.
-   Single white theme by choice: colour comes from emojis and three semantic hues. */
+   Single black theme by choice: colour comes from emojis and three semantic hues. */
 :root{
-  --bg:#ffffff; --surface:#f5f5f7; --sunken:#ebebef; --ink:#111114; --muted:#6b6b76; --line:#d9d9e0;
-  --accent:#111114; --accent-ink:#ffffff; --accent-soft:#ebebef;
-  --ok:#1f9d55; --info:#1d5fd1; --info-soft:#e6efff;
-  --late:#c62828; --late-soft:#fdeaea; --warn:#9a5b00; --warn-soft:#fff1d6;
-  --fab-shadow:0 8px 22px rgba(17,17,20,.28);
+  --bg:#0b0b0d; --surface:#17171a; --sunken:#222226; --ink:#f4f4f6; --muted:#9a9aa6; --line:#34343b;
+  --accent:#f4f4f6; --accent-ink:#0b0b0d; --accent-soft:#26262b;
+  --ok:#34c26f; --info:#6ea8ff; --info-soft:#17263f;
+  --late:#ff6b63; --late-soft:#3a1b19; --warn:#f2b247; --warn-soft:#3a2c12;
+  --fab-shadow:0 8px 22px rgba(0,0,0,.6);
   --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
   --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
-  color-scheme:light;
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -165,10 +165,10 @@ main>*{flex-shrink:0}
 .ext-box p{margin:0}
 .btn{border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:11px 18px;font-weight:700}
 .btn:disabled{opacity:.6}
-.brief{background:var(--ink);color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.brief{background:var(--ink);color:var(--bg);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .brief h2{margin:0;font-size:.82rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
 .brief p{margin:0;font-size:1rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.brief button{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:8px 14px;font-size:.85rem;font-weight:700}
+.brief button{border:0;background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:.85rem;font-weight:700}
 .projs{display:flex;gap:10px;overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none}
 .proj{flex:none;width:148px;border:2px solid transparent;background:var(--surface);border-radius:16px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:6px}
 .proj[aria-pressed="true"]{border-color:var(--ink)}
@@ -195,8 +195,8 @@ nav .n{position:absolute;top:-2px;left:50%;margin-left:8px;min-width:18px;height
 nav .n:empty{display:none}
 
 /* sheets */
-.backdrop{position:fixed;inset:0;background:rgba(6,6,10,.5);display:flex;align-items:flex-end;justify-content:center;z-index:5}
-.sheet{width:100%;max-width:560px;max-height:94%;overflow-y:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{width:100%;max-width:560px;max-height:94%;overflow-y:auto;background:var(--bg);border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
 .grip{align-self:center;flex:none;width:40px;height:4px;border-radius:99px;background:var(--line)}
 .sheet h2{margin:0;font-size:.82rem;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
 .title-row{display:flex;gap:10px;align-items:center}
@@ -217,7 +217,7 @@ nav .n:empty{display:none}
 .seg label{position:relative;text-align:center}
 .seg input{position:absolute;opacity:0;inset:0;margin:0;padding:0}
 .seg span{display:block;padding:9px 2px;border-radius:9px;font-size:.9rem;font-weight:600;color:var(--muted)}
-.seg input:checked+span{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(17,17,20,.12)}
+.seg input:checked+span{background:var(--sunken);color:var(--ink)}
 .seg input:focus-visible+span{outline:2px solid var(--info)}
 .form-err{margin:0;padding:10px 12px;border-radius:12px;background:var(--late-soft);color:var(--late);font-size:.88rem;font-weight:600}
 .actions{display:flex;gap:10px;flex-wrap:wrap}
@@ -1920,7 +1920,7 @@ nav .n:empty{display:none}
   function backupForm(){
     var counts = T().length + " tâche" + (T().length > 1 ? "s" : "") + ", " + DB.notes.items.length + " note" + (DB.notes.items.length > 1 ? "s" : "");
     form({ title: "Sauvegarde", save: "Exporter mes données", fields: [],
-      intro: "Tes données (" + counts + ") sont enregistrées sur cet appareil uniquement. Exporte-les de temps en temps pour ne pas les perdre. Version 4 de l'appli.",
+      intro: "Tes données (" + counts + ") sont enregistrées sur cet appareil uniquement. Exporte-les de temps en temps pour ne pas les perdre. Version 5 de l'appli.",
       extra: [{ label: "Importer", run: function(v, c, btn){
         if (btn.dataset.file){
           try {
